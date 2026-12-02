@@ -1,12 +1,12 @@
 {
- "checked_at": "2026-12-01T11:02:12Z",
- "last_date": "2026-11-30",
+ "checked_at": "2026-12-02T17:41:12Z",
+ "last_date": "2026-12-02",
  "sources": {
-  "yahoo": "ok (30일, ~2026-11-30)",
-  "nasdaq": "ok (30일, ~2026-11-30)",
+  "yahoo": "ok (30일, ~2026-12-02)",
+  "nasdaq": "ok (29일, ~2026-12-01)",
   "alphavantage": "실패: ALPHAVANTAGE_KEY 없음 (건너뜀)",
-  "google": "ok (1일, ~2026-11-30)",
-  "cnbc": "ok (1일, ~2026-11-30)"
+  "google": "실패: USD 마감 종가를 찾지 못함 (장중이거나 페이지 구조 변경)",
+  "cnbc": "실패: 장중이라 종가 아님"
  },
  "rows": [
   {
@@ -126,7 +126,19 @@
     "google",
     "cnbc"
    ]
+  },
+  {
+   "date": "2026-12-01",
+   "source": "yahoo",
+   "checked": [
+    "nasdaq"
+   ]
+  },
+  {
+   "date": "2026-12-02",
+   "source": "yahoo",
+   "checked": []
   }
  ],
- "updated_at": "2026-12-01T11:02:12Z"
+ "updated_at": "2026-12-02T17:41:12Z"
 }
