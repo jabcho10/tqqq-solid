@@ -1,13 +1,13 @@
 {
- "checked_at": "2026-12-09T06:54:41Z",
- "updated_at": "2026-12-09T06:54:41Z",
- "last_date": "2026-12-08",
+ "checked_at": "2026-12-10T10:34:50Z",
+ "updated_at": "2026-12-10T10:34:50Z",
+ "last_date": "2026-12-09",
  "sources": {
   "yahoo": "버림: 기존 값과 다름 (2026-12-02 TQQQ 52.715 vs 52.27000045776367)",
   "nasdaq": "버림: 기존 값과 다름 (2026-12-02 TQQQ 52.715 vs 52.27)",
   "alphavantage": "실패: ALPHAVANTAGE_KEY 없음 (건너뜀)",
-  "google": "ok (1일, ~2026-12-08)",
-  "cnbc": "ok (1일, ~2026-12-08)"
+  "google": "ok (1일, ~2026-12-09)",
+  "cnbc": "ok (1일, ~2026-12-09)"
  },
  "rows": [
   {
@@ -188,6 +188,13 @@
   },
   {
    "date": "2026-12-08",
+   "source": "google",
+   "checked": [
+    "cnbc"
+   ]
+  },
+  {
+   "date": "2026-12-09",
    "source": "google",
    "checked": [
     "cnbc"
