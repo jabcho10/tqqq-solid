@@ -1,12 +1,12 @@
 {
- "checked_at": "2026-12-10T10:34:54Z",
- "last_date": "2026-12-09",
+ "checked_at": "2026-12-11T11:39:53Z",
+ "last_date": "2026-12-10",
  "sources": {
   "yahoo": "버림: 기존 값과 다름 (2026-12-02 USD 45.96 vs 45.34000015258789)",
   "nasdaq": "버림: 기존 값과 다름 (2026-12-02 USD 45.96 vs 45.34)",
   "alphavantage": "실패: ALPHAVANTAGE_KEY 없음 (건너뜀)",
-  "google": "ok (1일, ~2026-12-09)",
-  "cnbc": "ok (1일, ~2026-12-09)"
+  "google": "ok (1일, ~2026-12-10)",
+  "cnbc": "ok (1일, ~2026-12-10)"
  },
  "rows": [
   {
@@ -171,7 +171,14 @@
    "checked": [
     "cnbc"
    ]
+  },
+  {
+   "date": "2026-12-10",
+   "source": "google",
+   "checked": [
+    "cnbc"
+   ]
   }
  ],
- "updated_at": "2026-12-10T10:34:54Z"
+ "updated_at": "2026-12-11T11:39:53Z"
 }
