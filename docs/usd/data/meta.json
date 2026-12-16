@@ -1,12 +1,12 @@
 {
- "checked_at": "2026-12-12T11:55:03Z",
- "last_date": "2026-12-11",
+ "checked_at": "2026-12-16T14:08:15Z",
+ "last_date": "2026-12-15",
  "sources": {
-  "yahoo": "버림: 기존 값과 다름 (2026-12-02 USD 45.96 vs 45.34000015258789)",
-  "nasdaq": "버림: 기존 값과 다름 (2026-12-02 USD 45.96 vs 45.34)",
+  "yahoo": "ok (31일, ~2026-12-15)",
+  "nasdaq": "ok (31일, ~2026-12-15)",
   "alphavantage": "실패: ALPHAVANTAGE_KEY 없음 (건너뜀)",
   "google": "실패: USD 마감 종가를 찾지 못함 (장중이거나 페이지 구조 변경)",
-  "cnbc": "ok (1일, ~2026-12-11)"
+  "cnbc": "ok (1일, ~2026-12-15)"
  },
  "rows": [
   {
@@ -183,7 +183,34 @@
    "date": "2026-12-11",
    "source": "cnbc",
    "checked": []
+  },
+  {
+   "date": "2026-12-14",
+   "source": "yahoo",
+   "checked": [
+    "nasdaq"
+   ]
+  },
+  {
+   "date": "2026-12-15",
+   "source": "yahoo",
+   "checked": [
+    "nasdaq",
+    "cnbc"
+   ]
   }
  ],
- "updated_at": "2026-12-12T11:55:03Z"
+ "updated_at": "2026-12-16T14:08:15Z",
+ "fixes": [
+  {
+   "date": "2026-12-02",
+   "ticker": "USD",
+   "old": 45.96,
+   "new": 45.34,
+   "sources": [
+    "yahoo",
+    "nasdaq"
+   ]
+  }
+ ]
 }

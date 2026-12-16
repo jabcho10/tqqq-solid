@@ -1,13 +1,13 @@
 {
- "checked_at": "2026-12-12T11:55:00Z",
- "updated_at": "2026-12-12T11:55:00Z",
- "last_date": "2026-12-11",
+ "checked_at": "2026-12-16T14:08:11Z",
+ "updated_at": "2026-12-16T14:08:11Z",
+ "last_date": "2026-12-15",
  "sources": {
-  "yahoo": "버림: 기존 값과 다름 (2026-12-02 TQQQ 52.715 vs 52.27000045776367)",
-  "nasdaq": "버림: 기존 값과 다름 (2026-12-02 TQQQ 52.715 vs 52.27)",
+  "yahoo": "ok (31일, ~2026-12-15)",
+  "nasdaq": "ok (31일, ~2026-12-15)",
   "alphavantage": "실패: ALPHAVANTAGE_KEY 없음 (건너뜀)",
-  "google": "ok (1일, ~2026-12-11)",
-  "cnbc": "ok (1일, ~2026-12-11)"
+  "google": "실패: TQQQ 마감 종가를 찾지 못함 (장중이거나 페이지 구조 변경)",
+  "cnbc": "ok (1일, ~2026-12-15)"
  },
  "rows": [
   {
@@ -212,6 +212,43 @@
    "source": "google",
    "checked": [
     "cnbc"
+   ]
+  },
+  {
+   "date": "2026-12-14",
+   "source": "yahoo",
+   "checked": [
+    "nasdaq"
+   ]
+  },
+  {
+   "date": "2026-12-15",
+   "source": "yahoo",
+   "checked": [
+    "nasdaq",
+    "cnbc"
+   ]
+  }
+ ],
+ "fixes": [
+  {
+   "date": "2026-12-02",
+   "ticker": "TQQQ",
+   "old": 52.715,
+   "new": 52.27,
+   "sources": [
+    "yahoo",
+    "nasdaq"
+   ]
+  },
+  {
+   "date": "2026-12-02",
+   "ticker": "QQQ",
+   "old": 668.13,
+   "new": 666.26,
+   "sources": [
+    "yahoo",
+    "nasdaq"
    ]
   }
  ]
