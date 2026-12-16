@@ -8,7 +8,9 @@
   cnbc          하루치    CNBC 시세 (장중이 아닐 때만)
 
 규칙
-- 각 출처를 기존 CSV와 겹치는 날짜로 대조해, 어긋나면 그 출처는 버린다.
+- 오늘(뉴욕) 봉은 장 마감(16:10 ET) 전이면 모든 출처에서 버린다 (장중 가격 저장 방지).
+- 기존 CSV 값이 여러 날 출처 두 곳 이상과 어긋나고 그 출처끼리는 일치하면, CSV 값을 고친다 (잘못 저장된 값 자동 복구).
+- 그 뒤 각 출처를 기존 CSV와 겹치는 날짜로 대조해, 어긋나면 그 출처는 버린다.
 - 새 날짜는 우선순위가 가장 높은 출처 값을 쓰고, 다른 출처와 0.5% 넘게 다르면 아무것도 쓰지 않고 실패한다.
 - 하루치 출처(google, cnbc)만 가진 날짜는 바로 다음 평일일 때만 추가한다 (빈 날 방지).
 - 분할이 생기면 이전 가격을 분할 비율로 나눠 잇는다 (yahoo 분할 정보).
@@ -25,7 +27,8 @@ import os
 import re
 import sys
 import time
-from datetime import datetime, timezone
+from datetime import datetime, timezone, time as dtime
+from zoneinfo import ZoneInfo
 
 import pandas as pd
 import requests
@@ -37,6 +40,8 @@ TICKERS = {'tqqq': 'TQQQ', 'qqq': 'QQQ'}
 DEFAULT_ORDER = ['yahoo', 'nasdaq', 'alphavantage', 'google', 'cnbc']
 LATEST_ONLY = {'google', 'cnbc'}
 NAMES = {'yahoo': 'Yahoo', 'nasdaq': 'Nasdaq', 'alphavantage': 'Alpha Vantage', 'google': 'Google', 'cnbc': 'CNBC'}
+NY = ZoneInfo('America/New_York')
+CLOSED_AFTER = dtime(16, 10)          # 종가 경매는 ~16:01 ET에 끝남, 여유를 둠
 CROSS_TOL = 0.005                     # 출처끼리 허용 차이 (0.5%)
 UA = {'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) '
                     'Chrome/130.0 Safari/537.36', 'Accept-Language': 'en-US,en;q=0.9'}
@@ -158,7 +163,7 @@ def write_csv(df):
 
 
 def update(cur, order, log=print):
-    """반환: (새 DataFrame 전체, 추가된 행 정보 list, 출처 상태 dict). 교차 확인 실패 시 RuntimeError"""
+    """반환: (새 DataFrame 전체, 추가된 행 정보 list, 출처 상태 dict, 고친 기존 값 list). 교차 확인 실패 시 RuntimeError"""
     last = cur.index.max()
     start = (last - pd.Timedelta(days=40)).strftime('%Y-%m-%d')
     got, status = {}, {}
@@ -171,6 +176,20 @@ def update(cur, order, log=print):
             status[name] = f'실패: {str(e)[:140]}'
         log(f'  {NAMES[name]:14s} {status[name]}')
 
+    # 장 마감 전이면 오늘(뉴욕) 봉은 장중 가격이므로 버린다
+    now_ny = datetime.now(NY)
+    if now_ny.weekday() < 5 and now_ny.time() < CLOSED_AFTER:
+        today = pd.Timestamp(now_ny.date())
+        for name, (df, sp) in list(got.items()):
+            if today in df.index:
+                df = df.drop(today)
+                log(f'  {NAMES[name]:14s} 오늘({today.date()}) 봉은 장중이라 버림')
+                if df.empty:
+                    del got[name]
+                    status[name] = '버림: 장중 하루치만 있음'
+                    continue
+                got[name] = (df, sp)
+
     # 분할 역보정 (yahoo 기준)
     cur = cur.copy()
     if 'yahoo' in got:
@@ -179,6 +198,23 @@ def update(cur, order, log=print):
                 if d > last:
                     log(f'  분할: {TICKERS[c]} {d.date()} {ratio}:1 → 이전 가격 역보정')
                     cur[c] = cur[c] / ratio
+
+    # 잘못 저장된 기존 값 복구: 여러 날 출처 두 곳 이상이 서로 일치하면서 CSV와 다르면 CSV를 고친다
+    fixes = []
+    multi = [n for n in order if n in got and n not in LATEST_ONLY]
+    for d in sorted({d for n in multi for d in got[n][0].index if d in cur.index}):
+        for c in TICKERS:
+            vals = [(n, float(got[n][0].at[d, c])) for n in multi if d in got[n][0].index]
+            if len(vals) < 2:
+                continue
+            a = vals[0][1]
+            if not all(abs(v / a - 1) <= CROSS_TOL for _, v in vals):
+                continue
+            if abs(cur.at[d, c] - a) > overlap_tol(cur.at[d, c]):
+                log(f'  수정: {d.date()} {TICKERS[c]} {cur.at[d, c]} → {round(a, 4)} ({", ".join(NAMES[n] for n, _ in vals)} 일치)')
+                fixes.append({'date': f'{d:%Y-%m-%d}', 'ticker': TICKERS[c], 'old': float(cur.at[d, c]), 'new': round(a, 4),
+                              'sources': [n for n, _ in vals]})
+                cur.at[d, c] = round(a, 4)
 
     # 기존 데이터와 대조
     valid = {}
@@ -217,7 +253,7 @@ def update(cur, order, log=print):
         added.append({'date': f'{d:%Y-%m-%d}', 'source': primary, 'checked': [n for n in have if n != primary]})
         prev = d
     out = pd.concat([cur] + rows) if rows else cur
-    return out, added, status
+    return out, added, status, fixes
 
 
 def main():
@@ -234,7 +270,7 @@ def main():
         print(f'[테스트] CSV 끝 {a.test_truncate}일을 지우고 다시 받기 (마지막 {cur.index.max().date()})')
     print(f'출처: {", ".join(NAMES[o] for o in order)}')
     try:
-        out, added, status = update(cur, order)
+        out, added, status, fixes = update(cur, order)
     except RuntimeError as e:
         print(f'실패: {e}')
         sys.exit(1)
@@ -250,7 +286,7 @@ def main():
         print(f'추가할 데이터 없음 (마지막 {cur.index.max().date()})')
     if a.dry_run or a.test_truncate:
         return
-    if added:
+    if added or fixes:
         write_csv(out)
     meta = {}
     if os.path.exists(META):
@@ -261,7 +297,9 @@ def main():
     hist = (meta.get('rows') or []) + added
     meta.update({'checked_at': datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'),
                  'last_date': f'{out.index.max():%Y-%m-%d}', 'sources': status, 'rows': hist[-60:]})
-    if added:
+    if fixes:
+        meta['fixes'] = ((meta.get('fixes') or []) + fixes)[-30:]
+    if added or fixes:
         meta['updated_at'] = meta['checked_at']
     with open(META, 'w', encoding='utf-8', newline='\n') as f:
         json.dump(meta, f, ensure_ascii=False, indent=1)
