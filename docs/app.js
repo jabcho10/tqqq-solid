@@ -100,6 +100,9 @@
     return '· ' + (diff.length ? '규칙 변경 ' + diff.length + '개' : '문서 규칙 그대로');
   }
 
+  $('acctBox').addEventListener('toggle', e => {
+    e.target.querySelector('.chev').textContent = e.target.open ? '접기 ▴' : '펼치기 ▾';
+  });
   $('paramBox').addEventListener('toggle', e => {
     e.target.querySelector('.chev').textContent = e.target.open ? '접기 ▴' : '펼치기 ▾';
   });
