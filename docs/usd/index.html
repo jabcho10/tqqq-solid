@@ -262,6 +262,15 @@ footer { color: var(--faint); font-size: 12.5px; margin-top: 30px; line-height: 
 footer a, .sub a { color: var(--muted); }
 [hidden] { display: none !important; }
 .loading { color: var(--muted); padding: 60px 0; text-align: center; }
+/* 다음 거래일 주문: 실제로 넣을 주문을 강조 */
+.live-orders { border: 2px solid var(--accent); background: var(--accent-weak); border-radius: var(--radius); padding: 12px 14px 6px; margin: 4px 0 18px; }
+.live-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-bottom: 4px; }
+.live-tag { background: var(--accent); color: var(--surface); font-size: 12.5px; font-weight: 700; padding: 3px 10px; border-radius: 999px; }
+.live-orders .engine h3 { margin-top: 10px; }
+.live-orders .table-wrap { background: var(--surface); border-radius: 8px; }
+.live-orders table.orders td:nth-child(3), .live-orders table.orders td:nth-child(4) { font-weight: 700; font-size: 15px; color: var(--text); }
+.ref { border-top: 1px dashed var(--border-strong); padding-top: 12px; }
+.ref-head { font-size: 13px; color: var(--muted); font-weight: 600; margin: 0 0 10px; }
 </style>
 </head>
 <body>
@@ -403,15 +412,21 @@ footer a, .sub a { color: var(--muted); }
         <span class="hint" id="calcBasis"></span>
       </div>
       <div id="calcNotes"></div>
-      <div class="status" id="status"></div>
-      <div class="market" id="market"></div>
-      <div class="engine">
-        <h3>메인 엔진 <span class="hint" id="mainSub"></span></h3>
-        <div class="table-wrap"><table class="orders" id="tblMain"></table></div>
+      <div class="live-orders">
+        <div class="live-head"><span class="live-tag">실제 주문</span><span class="hint">장 마감 전 증권사에 이대로 넣으세요</span></div>
+        <div class="engine">
+          <h3>메인 엔진 <span class="hint" id="mainSub"></span></h3>
+          <div class="table-wrap"><table class="orders" id="tblMain"></table></div>
+        </div>
+        <div class="engine">
+          <h3>RSI 엔진 <span class="hint" id="rsiSub"></span></h3>
+          <div class="table-wrap"><table class="orders" id="tblRsi"></table></div>
+        </div>
       </div>
-      <div class="engine">
-        <h3>RSI 엔진 <span class="hint" id="rsiSub"></span></h3>
-        <div class="table-wrap"><table class="orders" id="tblRsi"></table></div>
+      <div class="ref">
+        <h3 class="ref-head">참고 · 필터와 진행 상황</h3>
+        <div class="status" id="status"></div>
+        <div class="market" id="market"></div>
       </div>
     </div>
 
