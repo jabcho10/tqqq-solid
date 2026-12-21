@@ -242,9 +242,14 @@ def update(cur, order, log=print):
         have = {n: valid[n].loc[d] for n in order if n in valid and d in valid[n].index}
         primary = next(iter(have))
         base = have[primary]
-        for n, v in have.items():
+        for n, v in list(have.items()):
             for c in TICKERS:
                 if abs(v[c] / base[c] - 1) > CROSS_TOL:
+                    if n in LATEST_ONLY and primary not in LATEST_ONLY:
+                        # 하루치 시세(마지막 체결가)가 여러 날 출처의 공식 종가와 다른 것은 실패로 보지 않고 그 출처만 뺀다
+                        log(f'  {d.date()} {TICKERS[c]} {NAMES[n]} {v[c]} 무시 (기준 {NAMES[primary]} {base[c]})')
+                        del have[n]
+                        break
                     raise RuntimeError(f'{d.date()} {TICKERS[c]} 출처 불일치: {NAMES[primary]} {base[c]} vs {NAMES[n]} {v[c]}')
         if primary in LATEST_ONLY and len(pd.bdate_range(prev, d)) - 1 != 1:
             log(f'  {d.date()} 건너뜀: 하루치 출처만 있고 앞에 빠진 평일이 있음')
