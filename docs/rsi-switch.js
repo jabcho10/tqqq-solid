@@ -12,16 +12,20 @@
   const src = box.dataset.src || 'data/prices.csv';
 
   const css = `
+.rs-box > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.rs-box > summary::-webkit-details-marker { display: none; }
+.rs-num { font-family: var(--mono); font-size: 22px; font-weight: 700; color: var(--text); line-height: 1; }
+.rs-chev { margin-left: auto; font-size: 12.5px; color: var(--faint); }
+.rs-chev::after { content: '자세히 ▾'; }
+.rs-box[open] .rs-chev::after { content: '접기 ▴'; }
+.rs-box[open] > summary { margin-bottom: 12px; }
 .rs { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); }
 @media (min-width: 760px) { .rs { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); align-items: center; } }
-.rs-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .rs-title { font-size: 14px; font-weight: 700; color: var(--text); }
 .rs-badge { font-size: 13px; font-weight: 800; letter-spacing: .04em; padding: 3px 12px; border-radius: 999px; }
 .rs-badge.on { background: var(--pos-weak); color: var(--pos); border: 1px solid var(--pos); }
 .rs-badge.off { background: var(--surface-2); color: var(--muted); border: 1px solid var(--border-strong); }
 .rs-new { font-size: 12px; font-weight: 700; color: var(--warn); background: var(--warn-weak); padding: 2px 8px; border-radius: 999px; }
-.rs-val { font-family: var(--mono); font-size: 30px; font-weight: 700; color: var(--text); line-height: 1.1; margin-top: 6px; }
-.rs-val small { font-size: 14px; font-weight: 500; color: var(--muted); margin-left: 6px; }
 .rs-line { font-size: 13px; color: var(--muted); margin-top: 4px; line-height: 1.5; }
 .rs-line b { color: var(--text); font-family: var(--mono); font-weight: 600; }
 .rs-weeks { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
@@ -91,21 +95,26 @@
       return `<div class="${cls}" title="${w.fri} 주 RSI ${f1(w.rsi)}${w === prov ? ' (잠정)' : ''}"><div class="d">${md(w.fri)}${w === prov ? '*' : ''}</div><div class="v">${f1(w.rsi)}</div></div>`;
     }).join('');
 
-    box.innerHTML = `<div class="rs">
-  <div>
-    <div class="rs-head"><span class="rs-title">QQQ 주간 RSI(${N}) 스위치</span>
-      <span class="rs-badge ${on ? 'on' : 'off'}">${on ? 'ON' : 'OFF'}</span>
-      ${flip ? `<span class="rs-new">${isNew ? '새로 ' : ''}${on ? 'OFF → ON' : 'ON → OFF'} 전환</span>` : ''}</div>
-    <div class="rs-val">${f1(cur.rsi)}<small>기준 ${TH} · ${cur.rsi >= TH ? '+' : '−'}${f1(Math.abs(cur.rsi - TH))}</small></div>
-    <div class="rs-line">${md(cur.fri)} 주 마감 (QQQ $${f2(cur.close)}) 기준 · ${TH} 이상이면 ON, 다음 주 내내 유지</div>
-    <div class="rs-line">${nextLine}</div>
-    ${provLine}
+    box.innerHTML = `<details class="rs-box">
+  <summary class="rs-sum">
+    <span class="rs-title">QQQ 주간 RSI(${N})</span>
+    <span class="rs-num">${f1(cur.rsi)}</span>
+    <span class="rs-badge ${on ? 'on' : 'off'}">${on ? 'ON' : 'OFF'}</span>
+    ${flip ? `<span class="rs-new">${isNew ? '새로 ' : ''}전환</span>` : ''}
+    <span class="rs-chev" aria-hidden="true"></span>
+  </summary>
+  <div class="rs">
+    <div>
+      <div class="rs-line">기준 ${TH} · ${cur.rsi >= TH ? '+' : '−'}${f1(Math.abs(cur.rsi - TH))} · ${md(cur.fri)} 주 마감 (QQQ $${f2(cur.close)}) 기준, ${TH} 이상이면 ON (다음 주 내내 유지)</div>
+      <div class="rs-line">${nextLine}</div>
+      ${provLine}
+    </div>
+    <div>
+      <div class="rs-weeks" role="list" aria-label="최근 주간 RSI">${chips}</div>
+      <div class="rs-note">초록 = ON(≥${TH}), 테두리 = 그 주에 전환, 점선* = 진행 중인 주(잠정). 금요일 종가로 주를 끊고 Wilder 방식으로 계산.</div>
+    </div>
   </div>
-  <div>
-    <div class="rs-weeks" role="list" aria-label="최근 주간 RSI">${chips}</div>
-    <div class="rs-note">초록 = ON(≥${TH}), 테두리 = 그 주에 전환, 점선* = 진행 중인 주(잠정). 금요일 종가로 주를 끊고 Wilder 방식으로 계산.</div>
-  </div>
-</div>`;
+</details>`;
     box.hidden = false;
   }
 
