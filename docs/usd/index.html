@@ -286,6 +286,8 @@ footer a, .sub a { color: var(--muted); }
     </div>
   </header>
 
+  <div class="panel" id="rsiSwitch" data-src="../data/prices.csv" hidden aria-live="polite"></div>
+
   <nav class="tabs" role="tablist">
     <button role="tab" aria-selected="true" data-tab="bt">백테스트</button>
     <button role="tab" aria-selected="false" data-tab="calc">주문 계산기</button>
@@ -503,5 +505,6 @@ footer a, .sub a { color: var(--muted); }
 <script src="https://cdn.jsdelivr.net/npm/uplot@1.6.30/dist/uPlot.iife.min.js"></script>
 <script src="engine.js"></script>
 <script src="app.js"></script>
+<script src="../rsi-switch.js"></script>
 </body>
 </html>
