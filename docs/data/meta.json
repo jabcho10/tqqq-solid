@@ -1,13 +1,13 @@
 {
- "checked_at": "2026-12-18T23:38:32Z",
- "updated_at": "2026-12-18T23:38:32Z",
- "last_date": "2026-12-18",
+ "checked_at": "2026-12-22T02:05:48Z",
+ "updated_at": "2026-12-22T02:05:48Z",
+ "last_date": "2026-12-21",
  "sources": {
   "yahoo": "ok (29일, ~2026-12-18)",
   "nasdaq": "실패: HTTPSConnectionPool(host='api.nasdaq.com', port=443): Read timed out. (read timeout=20)",
   "alphavantage": "실패: ALPHAVANTAGE_KEY 없음 (건너뜀)",
   "google": "실패: TQQQ 마감 종가를 찾지 못함 (장중이거나 페이지 구조 변경)",
-  "cnbc": "ok (1일, ~2026-12-18)"
+  "cnbc": "ok (1일, ~2026-12-21)"
  },
  "rows": [
   {
@@ -249,6 +249,11 @@
    "checked": [
     "cnbc"
    ]
+  },
+  {
+   "date": "2026-12-21",
+   "source": "cnbc",
+   "checked": []
   }
  ],
  "fixes": [
