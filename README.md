@@ -8,7 +8,7 @@
 |---|---|
 | `docs/` | GitHub Pages 사이트 (백테스트 + 주문 계산기). 브라우저에서 계산 |
 | `docs/usd/` | USD(반도체 2배) 솔리드 사이트. 규칙·스크립트는 [USD/README.md](USD/README.md) |
-| `docs/engine.js` | 매매 엔진 (solid.py 와 같은 로직, 결과 일치 검증함) |
+| `docs/engine.js` | 매매 엔진 (솔리드는 solid.py 와 같은 로직, RSI 50 전환은 여기에만 있음) |
 | `docs/data/prices.csv` | 일별 종가 (date, tqqq, qqq). 2010년 이전 TQQQ는 합성 |
 | `scripts/update_prices.py` | Yahoo Finance에서 최신 종가를 받아 CSV에 추가 |
 | `.github/workflows/update-prices.yml` | 미국 장 마감 후부터 한국 18:00까지 20분마다, 이후 1시간마다 시세 자동 갱신 |

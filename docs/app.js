@@ -46,9 +46,9 @@
   // ───────── 설정 폼 ─────────
   // UI 값 <-> 엔진 파라미터
   const UI_DEFAULT = {
-    start: '1991-01-02', end: '', init_ratio: 20, add_ratio: 25, b1: -0.5, b2: -11, max_adds: 7,
-    take_profit: 4.5, time_stop: 24, use_rsi: true, rsi_ratio: 30, rsi_buy: 22, rsi_sell: 25, rsi_hold: 10,
-    use_mom: true, mom_months: 12, mom_mult: 0.25, fee: 0.07,
+    start: '1991-01-02', end: '', init_ratio: 20, add_ratio: 25, b1: -1, b2: -11, max_adds: 7,
+    take_profit: 4.5, time_stop: 24, use_rsi: true, rsi_ratio: 15, rsi_buy: 22, rsi_sell: 25, rsi_hold: 10,
+    use_mom: true, mom_months: 12, mom_mult: 0.25, fee: 0.07, use_switch: true,
   };
   const KEYS = Object.keys(UI_DEFAULT);
   function readUI() {
@@ -72,7 +72,7 @@
     max_adds: Math.round(u.max_adds), take_profit: 1 + u.take_profit / 100, time_stop: Math.round(u.time_stop),
     use_rsi: u.use_rsi, rsi_ratio: u.rsi_ratio / 100, rsi_buy: u.rsi_buy, rsi_sell: u.rsi_sell,
     rsi_hold: Math.round(u.rsi_hold), use_mom: u.use_mom, mom_lookback: Math.round(252 * u.mom_months / 12),
-    mom_mult: u.mom_mult, fee: u.fee / 100,
+    mom_mult: u.mom_mult, fee: u.fee / 100, use_switch: u.use_switch,
   });
   function uiFromHash() {
     const u = Object.assign({}, UI_DEFAULT);
@@ -410,11 +410,11 @@
     const f = o.meta && o.meta.mult < 1 ? ' × 0.25(필터)' : '';
     switch (o.tag) {
       case 'entry': return `총자산 ${usd(eq)} × 20%${f}, 가격 = 종가 × 1.10`;
-      case 'buy1': return `산 금액 ${usd(st.invested)} × 25%, 가격 = 종가 × 0.995`;
+      case 'buy1': return `산 금액 ${usd(st.invested)} × 25%, 가격 = 종가 × ${P.b1}`;
       case 'buy2': return `산 금액 ${usd(st.invested)} × 25%, 가격 = 종가 × 0.89`;
       case 'tp': return `마지막 매수가 ${usd(st.last_buy)} × 1.045 (올림)`;
       case 'time_stop': return '첫 매수일 0일 기준 24거래일째';
-      case 'rsi_buy': return `RSI 자금 (사이클 시작 총자산 × 30% ÷ 2)${f}`;
+      case 'rsi_buy': return `RSI 자금 (사이클 시작 총자산 × ${Math.round(P.rsi_ratio * 100)}% ÷ 2)${f}`;
       case 'rsi_tp': return 'QQQ RSI(2)가 25가 되는 가격 환산';
       case 'rsi_time': return '첫 RSI 매수일 0일 기준 10거래일째';
       default: return '';
@@ -429,6 +429,7 @@
     const eq = st.cash + (st.shares + st.rsi_shares) * tq;
     $('calcBasis').textContent = `${lastIso} 종가 기준 → 다음 거래일 장 마감 전에 넣을 주문`;
     // 상태 카드 (필터 · 분할 진행)
+    const sw0 = switchOn(L + 1);
     const inCycle = st.shares > 0, inRsi = st.rsi_shares > 0;
     const filtToday = P.use_mom && mom != null && mom < 0;
     const nextDay = inCycle ? st.day + 1 : 0, nextRsi = inRsi ? st.rsi_day + 1 : 0;
@@ -438,7 +439,7 @@
       [`st ${filtToday ? 'on' : 'off'}`, '모멘텀 필터', filtToday ? '켜짐' : '꺼짐',
         `QQQ 12개월 ${pct(mom, 1, true)}${inCycle ? ` · 현재 사이클 ${multTxt(st.cyc_mult)}` : ' · 새 사이클에 적용'}`],
       ['st', '메인 사이클 진행일', inCycle ? `${nextDay}<small> / ${P.time_stop}일</small>` : '대기',
-        (inCycle ? `다음 거래일 = ${nextDay}일째${nextDay >= P.time_stop ? ' (시간 손절)' : ''}` : '보유 없음 · 첫 매수 주문') + (inCycle ? bar(nextDay, P.time_stop, P.time_stop - 4) : '')],
+        (inCycle ? `다음 거래일 = ${nextDay}일째${nextDay >= P.time_stop ? ' (시간 손절)' : ''}` : sw0.off ? '보유 없음 · 이번 주는 LOC' : '보유 없음 · 첫 매수 주문') + (inCycle ? bar(nextDay, P.time_stop, P.time_stop - 4) : '')],
       ['st', '추가 매수 (분할)', `${st.adds}<small> / ${P.max_adds}회</small>`,
         (inCycle ? (st.adds >= P.max_adds ? '한도 도달 · 매수 중단' : `산 금액 ${usd(st.invested)}`) : '사이클 시작 전') + bar(st.adds, P.max_adds, P.max_adds - 1)],
       ['st', 'RSI 매수', `${st.rsi_buys}<small> / ${P.rsi_splits}회</small>`,
@@ -455,7 +456,8 @@
     ].map(([k, v]) => `<div><div class="k">${k}</div><div class="v">${v}</div></div>`).join('');
 
     // 주문 표: 메인 / RSI
-    const orders = E.planOrders(st, tq, mom, bpx, spx, P);
+    const sw = switchOn(L + 1);
+    const orders = E.planOrders(st, tq, mom, bpx, spx, P, sw);
     const head = '<colgroup><col class="c-name"><col class="c-kind"><col class="c-px"><col class="c-qty"><col class="c-amt"><col class="c-why"></colgroup>' +
       '<thead><tr><th>주문</th><th>종류</th><th>가격</th><th>수량</th><th>금액</th><th style="text-align:left">근거</th></tr></thead>';
     const row = o => {
@@ -469,12 +471,13 @@
     };
     const table = (list, emptyMsg) => head + '<tbody>' + (list.length ? list.map(row).join('') : `<tr><td colspan="6" class="empty-row">${emptyMsg}</td></tr>`) + '</tbody>';
     const mainO = orders.filter(o => !o.tag.startsWith('rsi')), rsiO = orders.filter(o => o.tag.startsWith('rsi'));
-    $('tblMain').innerHTML = table(mainO, '낼 주문이 없습니다.');
-    $('mainSub').textContent = !inCycle ? '· 새 사이클 시작'
+    $('tblMain').innerHTML = table(mainO, sw.off && !inCycle ? '이번 주는 솔리드 첫 매수를 내지 않습니다 (주간 RSI 50 미만).' : '낼 주문이 없습니다.');
+    $('mainSub').textContent = !inCycle ? (sw.off ? '· 대기 (이번 주는 LOC)' : '· 새 사이클 시작')
       : nextDay >= P.time_stop ? '· 시간 손절일, 전량 MOC 매도만'
       : st.adds >= P.max_adds ? '· 추가 매수 한도 도달, 매도 주문만' : '· 매도 1건 + 매수1·매수2';
     let rsiEmpty = '낼 주문이 없습니다.';
     if (!P.use_rsi) rsiEmpty = 'RSI 엔진을 쓰지 않습니다.';
+    else if (sw.off && !inCycle) rsiEmpty = '메인 사이클이 없고 주간 RSI가 50 미만이라 RSI 매수를 내지 않습니다.';
     else if (bpx == null) rsiEmpty = '오늘은 RSI 매수가가 계산되지 않습니다.';
     $('tblRsi').innerHTML = table(rsiO, rsiEmpty);
     $('rsiSub').textContent = inRsi
@@ -482,10 +485,31 @@
       : '· QQQ RSI(2)가 22가 되는 가격 이하에서 매수';
 
     const notes = [];
+    if (sw.off) {
+      const lp = E.locPrices(DATA.tqqq[L - 1], tq, P), neg = L >= 252 && DATA.qqq[L] / DATA.qqq[L - 252] - 1 < 0;
+      notes.push(`<p class="note">직전 완료 주 QQQ 주간 RSI가 ${num(sw.rsi, 1)}로 50 미만입니다. 새 사이클은 솔리드가 아니라 <b>3일 종가평균 LOC</b>로 엽니다: TQQQ LOC 매수 ${usd(lp.bl)} 이하, 총자산의 1/${neg ? P.loc_div_neg : P.loc_div}. LOC 보유분은 이 페이지에 기록되지 않으니, 예수금과 이어지는 LOC 주문은 구글 주문표를 보세요.${inCycle ? ' 진행 중인 솔리드 사이클은 아래 주문대로 끝까지 갑니다.' : ''}</p>`);
+    }
     if (a.asof < lastIso) notes.push(`<p class="note">아직 반영하지 않은 거래일이 있습니다. 위 「체결 입력」을 먼저 끝내면 이 주문이 정확해집니다.</p>`);
     if (a.asof > lastIso) notes.push(`<p class="note">상태 기준일(${a.asof})이 최신 시세(${lastIso})보다 뒤입니다. 시세가 아직 갱신되지 않았을 수 있습니다.</p>`);
     $('calcNotes').innerHTML = notes.join('');
     renderFill(a); refreshDirty(); renderJournal();
+  }
+
+  // ───────── QQQ 주간 RSI 50 전환 (반반 백테스트의 TQQQ 계좌와 같은 규칙) ─────────
+  // 직전 완료 주 RSI가 50 미만이면 새 솔리드 사이클(첫 매수, 사이클 밖 RSI 매수)을 내지 않는다.
+  let WR = null;
+  const FRI_OFF = new Set(['2026-12-25', '2027-01-01', '2027-03-26', '2027-06-18', '2027-12-24', '2028-04-14']);
+  function switchOn(i) {                       // i: 주문일 인덱스 (DATA 길이와 같으면 다음 거래일)
+    if (!WR) WR = E.weeklyRsi(DATA.dates, DATA.qqq, P.switch_n);
+    let r;
+    if (i < DATA.dates.length) r = WR.byDay[i];
+    else {
+      const last = DATA.dates[DATA.dates.length - 1], w = WR.weeks;
+      let t = last; do { t += 86400000; } while ([0, 6].includes(new Date(t).getUTCDay()) || FRI_OFF.has(iso(t)));
+      const same = t <= w[w.length - 1].k;
+      r = w[w.length - (same ? 2 : 1)].rsi;
+    }
+    return { rsi: r, off: r != null && r < P.switch_rsi };
   }
 
   // ───────── 체결 기록(저널) ─────────
@@ -505,7 +529,7 @@
     }
   }
   const saveJournal = () => store.set(JKEY, J);
-  const ordersFor = (st, i) => E.planOrders(st, DATA.tqqq[i - 1], LIVE.mom[i - 1], LIVE.bpx[i - 1], LIVE.spx[i - 1], P);
+  const ordersFor = (st, i) => E.planOrders(st, DATA.tqqq[i - 1], LIVE.mom[i - 1], LIVE.bpx[i - 1], LIVE.spx[i - 1], P, switchOn(i));
   function synthOrder(tag, st, i) {          // 계획 주문에 없던 체결(수동 입력)용
     const buy = ['entry', 'buy1', 'buy2', 'rsi_buy'].includes(tag);
     const m = LIVE.mom[i - 1], today = P.use_mom && m != null && m < 0 ? P.mom_mult : 1;

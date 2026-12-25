@@ -339,6 +339,9 @@ footer a, .sub a { color: var(--muted); }
             <div class="field"><label for="p_rsi_sell">RSI 매도 목표</label><input type="number" id="p_rsi_sell" step="1"></div>
             <div class="field"><label for="p_rsi_hold">RSI 보유 한도 (거래일)</label><input type="number" id="p_rsi_hold" step="1" min="1"></div>
 
+            <div class="group-title">RSI 50 전환</div>
+            <div class="field check"><input type="checkbox" id="p_use_switch"><label for="p_use_switch">QQQ 주간 RSI 50 미만이면 새 사이클을 3일평균 LOC로 (끄면 솔리드만)</label></div>
+
             <div class="group-title">모멘텀 필터 · 비용</div>
             <div class="field check"><input type="checkbox" id="p_use_mom"><label for="p_use_mom">모멘텀 필터 사용</label></div>
             <div class="field"><label for="p_mom_months">모멘텀 기간 (개월)</label><input type="number" id="p_mom_months" step="1" min="1" max="36"></div>
@@ -381,9 +384,9 @@ footer a, .sub a { color: var(--muted); }
       <div class="panel">
         <h2>기간별 CAGR</h2>
         <div class="table-wrap"><table id="tblPeriods"></table></div>
-        <h2 style="margin-top: 22px;">사이클</h2>
+        <h2 style="margin-top: 22px;">솔리드 사이클</h2>
         <div class="table-wrap"><table id="tblCycles"></table></div>
-        <h2 style="margin-top: 22px;">최악의 사이클 3개 <span class="hint">(계좌 대비, 이 기간 안)</span></h2>
+        <h2 style="margin-top: 22px;">최악의 솔리드 사이클 3개 <span class="hint">(계좌 대비, 이 기간 안)</span></h2>
         <div class="table-wrap"><table id="tblWorst"></table></div>
       </div>
       <div class="panel">
@@ -508,8 +511,8 @@ footer a, .sub a { color: var(--muted); }
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/uplot@1.6.30/dist/uPlot.iife.min.js"></script>
-<script src="engine.js"></script>
-<script src="app.js"></script>
+<script src="engine.js?v=20261225b"></script>
+<script src="app.js?v=20261225b"></script>
 <script src="rsi-switch.js"></script>
 </body>
 </html>

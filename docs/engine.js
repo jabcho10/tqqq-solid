@@ -1,14 +1,17 @@
-/* TQQQ 솔리드 매매 규칙 엔진 — solid.py 와 같은 로직 (브라우저 / node 공용) */
+/* TQQQ 솔리드 매매 규칙 엔진 — solid.py 와 같은 로직 (브라우저 / node 공용)
+ * use_switch: 반반 백테스트(UPRO-VT)의 TQQQ 계좌처럼 QQQ 주간 RSI가 50 미만인 주에는 새 사이클을
+ *   솔리드 대신 3일 종가평균 LOC로 연다. 열린 사이클은 원래 규칙대로 끝까지 간다. (solid.py 에는 없음) */
 (function (root) {
   'use strict';
 
   const DEFAULTS = {
-    init_ratio: 0.20, entry_mult: 1.10, add_ratio: 0.25, b1: 0.995, b2: 0.89,
+    init_ratio: 0.20, entry_mult: 1.10, add_ratio: 0.25, b1: 0.99, b2: 0.89,
     max_adds: 7, take_profit: 1.045, time_stop: 24,
-    use_rsi: true, rsi_n: 2, rsi_buy: 22, rsi_sell: 25, rsi_ratio: 0.30, rsi_splits: 2,
+    use_rsi: true, rsi_n: 2, rsi_buy: 22, rsi_sell: 25, rsi_ratio: 0.15, rsi_splits: 2,
     rsi_hold: 10, lev: 3.0, rsi_down_floor: -0.333,
     use_mom: true, mom_lookback: 252, mom_mult: 0.25, mom_on_adds: false,
     fee: 0.0007,
+    use_switch: false, switch_rsi: 50, switch_n: 14, loc_div: 7, loc_div_neg: 20, loc_buy: -0.005, loc_sell: 0.012,
   };
 
   const rd = (x, n = 2) => { const f = 10 ** n; return Math.floor(x * f + 1e-9) / f; };
@@ -19,6 +22,7 @@
       cash, shares: 0, avg: 0, invested: 0, last_buy: 0, adds: 0, day: -1,
       cyc_mult: 1, cyc_equity: 0,
       rsi_shares: 0, rsi_avg: 0, rsi_buys: 0, rsi_day: -1, rsi_mult: 1,
+      loc_shares: 0, loc_lots: 0, loc_div: 7, loc_tier: 0,
     };
   }
 
@@ -51,10 +55,32 @@
     return px > 0 ? px : null;
   }
 
-  /* 장 마감 전: 오늘 낼 주문 (문서 6장 체크리스트) */
-  function planOrders(st, tqPrev, mom, rsiBuyPx, rsiSellPx, p) {
+  /* 날짜별 '직전 완료 주'의 QQQ 주간 RSI (Wilder, 금요일에 끝나는 주). iso = ['YYYY-MM-DD'..] */
+  function friOf(t) { const w = new Date(t).getUTCDay(); return t + ((5 - w + 7) % 7) * 86400000; }
+  function weeklyRsi(times, qq, n = 14) {
+    const wk = [], idx = new Array(times.length);
+    for (let i = 0; i < times.length; i++) {
+      const k = friOf(times[i]), w = wk[wk.length - 1];
+      if (w && w.k === k) w.c = qq[i]; else wk.push({ k, c: qq[i], rsi: null });
+      idx[i] = wk.length - 1;
+    }
+    let ag = null, al = null;
+    for (let i = 1; i < wk.length; i++) {
+      const d = wk[i].c - wk[i - 1].c, u = Math.max(d, 0), v = Math.max(-d, 0);
+      if (ag == null) { ag = u; al = v; } else { ag += (u - ag) / n; al += (v - al) / n; }
+      wk[i].rsi = al === 0 ? 100 : 100 - 100 / (1 + ag / al);
+    }
+    return { byDay: idx.map(j => j > 0 ? wk[j - 1].rsi : null), weeks: wk };
+  }
+  /* 3일 종가평균 LOC 가격: 전전날·전날 종가 c1, c2 */
+  const locPrices = (c1, c2, p) => ({ bl: rd((c1 + c2) * (1 + p.loc_buy) / (2 - p.loc_buy)), sl: ru((c1 + c2) * (1 + p.loc_sell) / (2 - p.loc_sell)) });
+
+  /* 장 마감 전: 오늘 낼 주문 (문서 6장 체크리스트)
+   * sw(선택) = { off: 이번 주 새 솔리드 사이클 금지, loc: {bl, sl} | null, neg: QQQ 12개월 수익률 < 0 } */
+  function planOrders(st, tqPrev, mom, rsiBuyPx, rsiSellPx, p, sw) {
+    const off = !!(sw && sw.off);
     const orders = [];
-    const equity = st.cash + (st.shares + st.rsi_shares) * tqPrev;
+    const equity = st.cash + (st.shares + st.rsi_shares + (st.loc_shares || 0)) * tqPrev;
     const filtOn = p.use_mom && mom != null && mom < 0;
     const todayMult = filtOn ? p.mom_mult : 1;
     let avail = st.cash / (1 + p.fee);
@@ -68,7 +94,7 @@
     };
 
     if (st.shares === 0) {
-      buy('entry', equity * p.init_ratio * todayMult, rd(tqPrev * p.entry_mult), { mult: todayMult, equity });
+      if (!off) buy('entry', equity * p.init_ratio * todayMult, rd(tqPrev * p.entry_mult), { mult: todayMult, equity });
     } else if (st.day + 1 >= p.time_stop) {
       orders.push({ tag: 'time_stop', side: 'SELL', kind: 'MOC', qty: st.shares, price: null, meta: {} });
     } else {
@@ -85,11 +111,17 @@
       if (rsiMoc) orders.push({ tag: 'rsi_time', side: 'SELL', kind: 'MOC', qty: st.rsi_shares, price: null, meta: {} });
       else if (st.rsi_shares > 0 && rsiSellPx != null)
         orders.push({ tag: 'rsi_tp', side: 'SELL', kind: 'LOC', qty: st.rsi_shares, price: rsiSellPx, meta: {} });
-      if (!rsiMoc && st.rsi_buys < p.rsi_splits && rsiBuyPx != null && avail > 0) {
+      if (!rsiMoc && st.rsi_buys < p.rsi_splits && rsiBuyPx != null && avail > 0 && (st.shares > 0 || !off)) {
         const rmult = st.rsi_shares > 0 ? st.rsi_mult : (st.shares > 0 ? st.cyc_mult : todayMult);
         const basis = st.shares > 0 ? st.cyc_equity : equity;
         buy('rsi_buy', basis * p.rsi_ratio / p.rsi_splits * rmult, rsiBuyPx, { mult: rmult });
       }
+    }
+    if (sw && sw.loc) {
+      if (st.loc_shares > 0) orders.push({ tag: 'loc_sell', side: 'SELL', kind: 'LOC', qty: st.loc_shares, price: sw.loc.sl, meta: {} });
+      if (st.loc_lots === 0) {
+        if (off) { const div = sw.neg ? p.loc_div_neg : p.loc_div; buy('loc_buy', equity / div, sw.loc.bl, { div, tier: equity / div }); }
+      } else if (st.loc_lots < st.loc_div) buy('loc_buy', st.loc_tier, sw.loc.bl);
     }
     return orders;
   }
@@ -100,13 +132,15 @@
     if (st.rsi_shares > 0) st.rsi_day += 1;
     const fills = [];
     const hit = o => o.qty > 0 && (o.kind === 'MOC' || (o.side === 'BUY' ? c <= o.price : c >= o.price));
-    let mainSold = false;
+    let mainSold = false, locSold = false;
     for (const o of orders) {
       if (o.side !== 'SELL' || !hit(o)) continue;
       st.cash += o.qty * c * (1 - p.fee);
       if (o.tag === 'tp' || o.tag === 'time_stop') {
         Object.assign(st, { shares: 0, avg: 0, invested: 0, last_buy: 0, adds: 0, day: -1 });
         mainSold = true;
+      } else if (o.tag === 'loc_sell') {
+        Object.assign(st, { loc_shares: 0, loc_lots: 0 }); locSold = true;
       } else {
         Object.assign(st, { rsi_shares: 0, rsi_avg: 0, rsi_buys: 0, rsi_day: -1 });
       }
@@ -115,8 +149,13 @@
     for (const o of orders) {
       if (o.side !== 'BUY' || !hit(o)) continue;
       if (mainSold && (o.tag === 'buy1' || o.tag === 'buy2')) continue;
+      if (locSold && o.tag === 'loc_buy') continue;
       const cost = o.qty * c;
       st.cash -= cost * (1 + p.fee);
+      if (o.tag === 'loc_buy') {
+        if (st.loc_lots === 0) { st.loc_div = o.meta.div; st.loc_tier = o.meta.tier; }
+        st.loc_shares += o.qty; st.loc_lots += 1; fills.push(o); continue;
+      }
       if (o.tag === 'rsi_buy') {
         if (st.rsi_shares === 0) { st.rsi_day = 0; st.rsi_mult = o.meta.mult; }
         st.rsi_avg = (st.rsi_avg * st.rsi_shares + cost) / (st.rsi_shares + o.qty);
@@ -198,16 +237,18 @@
     const scale = 10 ** Math.max(0, Math.ceil(Math.log10(100 / lo)));
     const tq = data.tqqq.map(x => x * scale), qq = data.qqq;
     const sig = signals(tq, qq, p);
+    const wr = p.use_switch ? weeklyRsi(D, qq, p.switch_n).byDay : null;
     const st = newState(cash0);
     const rows = [], cycles = [];
     let cyc = null, shortDays = 0;
     for (let i = Math.max(1, p.mom_lookback ? 1 : 1); i < D.length; i++) {
       if (D[i] < t0 || D[i] > t1) continue;
-      const orders = planOrders(st, tq[i - 1], sig.mom[i - 1], sig.bpx[i - 1], sig.spx[i - 1], p);
+      const orders = planOrders(st, tq[i - 1], sig.mom[i - 1], sig.bpx[i - 1], sig.spx[i - 1], p,
+        wr && i >= 2 ? { off: wr[i] != null && wr[i] < p.switch_rsi, loc: locPrices(tq[i - 2], tq[i - 1], p), neg: i > 252 && qq[i - 1] / qq[i - 253] - 1 < 0 } : null);
       const short = orders.some(o => (o.tag === 'buy1' || o.tag === 'buy2') && o.meta.short);
       const c = tq[i], addsBefore = st.adds;
       const fills = applyFills(st, orders, c, p);
-      const eq = st.cash + (st.shares + st.rsi_shares) * c;
+      const eq = st.cash + (st.shares + st.rsi_shares + st.loc_shares) * c;
       for (const o of fills) {
         if (o.tag === 'entry') cyc = { start: D[i], equity0: o.meta.equity, mult: o.meta.mult };
         if ((o.tag === 'tp' || o.tag === 'time_stop') && cyc) {
@@ -216,7 +257,7 @@
       }
       if (short) shortDays++;
       const filt = st.shares ? st.cyc_mult < 1 : (sig.mom[i - 1] != null && sig.mom[i - 1] < 0);
-      rows.push({ t: D[i], equity: eq, mainVal: st.shares * c, rsiVal: st.rsi_shares * c, filt, short, tqqq: data.tqqq[i], qqq: qq[i] });
+      rows.push({ t: D[i], equity: eq, mainVal: st.shares * c, rsiVal: st.rsi_shares * c, locVal: st.loc_shares * c, filt, short, tqqq: data.tqqq[i], qqq: qq[i] });
     }
     return { rows, cycles, state: st, scale, params: p };
   }
@@ -294,7 +335,7 @@
       if (r.equity >= peak) { longest = Math.max(longest, r.t - lastPeakT); peak = r.equity; lastPeakT = r.t; }
       const dd = r.equity / peak - 1;
       if (dd < mdd) { mdd = dd; mddT = r.t; }
-      expo += (r.mainVal + r.rsiVal) / r.equity; filt += r.filt ? 1 : 0; short += r.short ? 1 : 0;
+      expo += (r.mainVal + r.rsiVal + (r.locVal || 0)) / r.equity; filt += r.filt ? 1 : 0; short += r.short ? 1 : 0;
     }
     longest = Math.max(longest, r1.t - lastPeakT);
     const c = cagr(r0.equity, r1.equity, r0.t, r1.t);
@@ -314,7 +355,7 @@
     };
   }
 
-  const api = { DEFAULTS, rd, ru, newState, rsiAvgs, rsiOrderPrice, planOrders, applyFills, applyManualFills, signals,
+  const api = { DEFAULTS, rd, ru, newState, rsiAvgs, rsiOrderPrice, planOrders, applyFills, applyManualFills, signals, weeklyRsi, locPrices,
                 backtest, yearly, monthly, worstCycles, periods, summary, cagr };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.SolidEngine = api;

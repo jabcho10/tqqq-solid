@@ -30,7 +30,7 @@ class Params:
     init_ratio: float = 0.20      # 첫 매수 = 총자산 × 20%
     entry_mult: float = 1.10      # 첫 매수 LOC = 전날 종가 × 1.10
     add_ratio: float = 0.25       # 추가 매수 = 지금까지 산 금액 × 25%
-    b1: float = 0.995             # 매수1 = 전날 종가 × 0.995
+    b1: float = 0.99              # 매수1 = 전날 종가 × 0.99
     b2: float = 0.89              # 매수2 = 전날 종가 × 0.89
     max_adds: int = 7             # 누적 추가 매수 7회 미만일 때만 매수1·2 주문. 6회에서 둘 다 체결되면 8회 (의도된 동작)
     take_profit: float = 1.045    # 마지막 매수가 × 1.045 이상이면 전량 매도
@@ -40,7 +40,7 @@ class Params:
     rsi_n: int = 2
     rsi_buy: float = 22
     rsi_sell: float = 25
-    rsi_ratio: float = 0.30       # 메인 사이클 시작 총자산 × 30% ÷ 2
+    rsi_ratio: float = 0.15       # 메인 사이클 시작 총자산 × 15% ÷ 2
     rsi_splits: int = 2
     rsi_hold: int = 10            # 첫 RSI 매수 0일 기준 10거래일째 MOC
     lev: float = 3.0
