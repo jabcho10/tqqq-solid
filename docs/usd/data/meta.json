@@ -1,12 +1,12 @@
 {
- "checked_at": "2026-12-29T22:44:45Z",
- "last_date": "2026-12-29",
+ "checked_at": "2026-12-30T22:47:06Z",
+ "last_date": "2026-12-30",
  "sources": {
-  "yahoo": "ok (28일, ~2026-12-29)",
+  "yahoo": "ok (28일, ~2026-12-30)",
   "nasdaq": "실패: HTTPSConnectionPool(host='api.nasdaq.com', port=443): Read timed out. (read timeout=20)",
   "alphavantage": "실패: ALPHAVANTAGE_KEY 없음 (건너뜀)",
   "google": "실패: USD 마감 종가를 찾지 못함 (장중이거나 페이지 구조 변경)",
-  "cnbc": "ok (1일, ~2026-12-29)"
+  "cnbc": "ok (1일, ~2026-12-30)"
  },
  "rows": [
   {
@@ -259,9 +259,16 @@
    "checked": [
     "cnbc"
    ]
+  },
+  {
+   "date": "2026-12-30",
+   "source": "yahoo",
+   "checked": [
+    "cnbc"
+   ]
   }
  ],
- "updated_at": "2026-12-29T22:44:45Z",
+ "updated_at": "2026-12-30T22:47:06Z",
  "fixes": [
   {
    "date": "2026-12-02",
